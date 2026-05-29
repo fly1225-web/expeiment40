@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>正态分布对比 | 不同均值/标准差 | 钟形曲线对比演示</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        body {
+            background: linear-gradient(145deg, #eef2f5 0%, #dce3ec 100%);
+            font-family: 'Segoe UI', 'Roboto', 'Noto Sans', '思源黑体', system-ui, sans-serif;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 24px;
+            margin: 0;
+        }
+
+        .card {
+            max-width: 1200px;
+            width: 100%;
+            background: #fefef9;
+            border-radius: 54px 48px 64px 48px;
+            box-shadow: 0 25px 40px rgba(0, 0, 0, 0.15);
+            padding: 28px 28px 36px;
+            border: 1px solid #e9e2d0;
+        }
+
+        h1 {
+            font-size: 2rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #1f4870, #2a6f8f, #1b9aaa);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            text-align: center;
+            margin-bottom: 6px;
+        }
+
+        .sub {
+            text-align: center;
+            color: #5c6e7e;
+            font-weight: 500;
+            font-size: 0.9rem;
+            margin-bottom: 28px;
+            border-bottom: 1px solid #d9e0e8;
+            display: inline-block;
+            width: auto;
+            margin-left: auto;
+            margin-right: auto;
+            padding-bottom: 8px;
+        }
+
+        .demo-layout {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 28px;
+            justify-content: center;
+            margin: 10px 0 20px;
+        }
+
+        .canvas-area {
+            flex: 2;
+            min-width: 280px;
+            background: #ffffff;
+            border-radius: 44px;
+            padding: 18px 16px 12px;
+            box-shadow: 0 8px 18px rgba(0, 0, 0, 0.08);
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: auto;
+            background: #ffffff;
+            border-radius: 28px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        }
+
+        .control-panel {
+            flex: 1.2;
+            min-width: 260px;
+            background: #f7fafd;
+            border-radius: 44px;
+            padding: 20px 20px;
+            box-shadow: 0 8px 18px rgba(0, 0, 0, 0.05);
+        }
+
+        .mode-selector {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+
+        .mode-btn {
+            flex: 1;
+            background: #e9f0f5;
+            border: none;
+            border-radius: 40px;
+            padding: 8px 0;
+            font-weight: 600;
+            color: #1f6392;
+            cursor: pointer;
+            transition: 0.1s;
+            box-shadow: none;
+            margin-top: 0;
+        }
+        .mode-btn.active {
+            background: #2c7da0;
+            color: white;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .mode-btn:active {
+            transform: translateY(1px);
+        }
+
+        .param-group {
+            margin-bottom: 20px;
+        }
+        .param-group label {
+            display: flex;
+            justify-content: space-between;
+            font-weight: 600;
+            color: #1e4468;
+            margin-bottom: 6px;
+            font-size: 0.9rem;
+        }
+        input[type="range"] {
+            width: 100%;
+            height: 5px;
+            background: #cbdbe0;
+            border-radius: 5px;
+            outline: none;
+        }
+        .param-value {
+            background: #e9f0f5;
+            padding: 4px 12px;
+            border-radius: 32px;
+            font-family: monospace;
+            font-weight: 700;
+            font-size: 0.85rem;
+            text-align: center;
+            margin-top: 6px;
+            color: #1f6392;
+        }
+
+        .legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            justify-content: center;
+            margin-top: 15px;
+            font-size: 0.7rem;
+            color: #6b7e8c;
+        }
+        .legend-color {
+            display: inline-block;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            margin-right: 4px;
+        }
+        .info-note {
+            font-size: 0.75rem;
+            color: #6b7c93;
+            text-align: center;
+            margin-top: 20px;
+            border-top: 1px dashed #cbdae6;
+            padding-top: 16px;
+        }
+
+        button {
+            background: #2c7da0;
+            border: none;
+            border-radius: 40px;
+            padding: 8px 18px;
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.1s;
+            width: 100%;
+            margin-top: 10px;
+        }
+        button:active {
+            transform: translateY(2px);
+        }
+    </style>
+</head>
+<body>
+<div class="card">
+    <h1>📊 正态分布 · 对比研究</h1>
+    <div style="text-align: center;"><span class="sub">多曲线对比 | 改变均值 μ 或标准差 σ | 直观感受形态差异</span></div>
+
+    <div class="demo-layout">
+        <div class="canvas-area">
+            <canvas id="normCanvas" width="700" height="450" style="width:100%; height:auto; max-width:700px; aspect-ratio:700/450"></canvas>
+            <div class="legend" id="legendContainer">
+                <!-- 动态图例 -->
+            </div>
+        </div>
+
+        <div class="control-panel">
+            <div class="mode-selector">
+                <button id="modeMeanBtn" class="mode-btn active">📊 对比均值 μ</button>
+                <button id="modeSigmaBtn" class="mode-btn">📐 对比标准差 σ</button>
+            </div>
+
+            <div id="paramPanel">
+                <!-- 对比均值模式: 调节三个均值 -->
+                <div class="param-group">
+                    <label>曲线1 均值 μ₁ <span id="mu1Val" class="param-value">-1.00</span></label>
+                    <input type="range" id="mu1Slider" min="-2.5" max="2.5" step="0.05" value="-1.0">
+                </div>
+                <div class="param-group">
+                    <label>曲线2 均值 μ₂ <span id="mu2Val" class="param-value">0.00</span></label>
+                    <input type="range" id="mu2Slider" min="-2.5" max="2.5" step="0.05" value="0.0">
+                </div>
+                <div class="param-group">
+                    <label>曲线3 均值 μ₃ <span id="mu3Val" class="param-value">1.00</span></label>
+                    <input type="range" id="mu3Slider" min="-2.5" max="2.5" step="0.05" value="1.0">
+                </div>
+                <div class="info-note">σ 固定为 1.0</div>
+            </div>
+
+            <button id="resetBtn">⟳ 重置为典型对比</button>
+            <div class="info-note" style="margin-top: 16px;">
+                💡 对比均值：标准差相同，均值不同 → 曲线形状相同，左右平移。<br>
+                💡 对比标准差：均值相同，标准差不同 → 位置相同，形状胖瘦差异明显。
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    (function() {
+        const canvas = document.getElementById('normCanvas');
+        const ctx = canvas.getContext('2d');
+        const width = 700, height = 450;
+        canvas.width = width;
+        canvas.height = height;
+
+        // 模式: 'mean' 或 'sigma'
+        let mode = 'mean';
+
+        // 均值对比模式的参数
+        let mu1 = -1.0, mu2 = 0.0, mu3 = 1.0;
+        const commonSigma = 1.0;
+
+        // 标准差对比模式的参数
+        let sigma1 = 0.6, sigma2 = 1.0, sigma3 = 1.5;
+        const commonMu = 0.0;
+
+        // 颜色方案
+        const colors = ['#e63946', '#2c7da0', '#ffb347'];
+
+        // DOM 元素
+        const modeMeanBtn = document.getElementById('modeMeanBtn');
+        const modeSigmaBtn = document.getElementById('modeSigmaBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const paramPanel = document.getElementById('paramPanel');
+        const legendContainer = document.getElementById('legendContainer');
+
+        // 均值模式控件
+        const mu1Slider = document.getElementById('mu1Slider');
+        const mu2Slider = document.getElementById('mu2Slider');
+        const mu3Slider = document.getElementById('mu3Slider');
+        const mu1Val = document.getElementById('mu1Val');
+        const mu2Val = document.getElementById('mu2Val');
+        const mu3Val = document.getElementById('mu3Val');
+
+        // 标准差模式控件 (动态创建或隐藏/显示)
+        let sigma1Slider, sigma2Slider, sigma3Slider;
+        let sigma1Val, sigma2Val, sigma3Val;
+
+        // 动态创建标准差模式控件
+        function createSigmaControls() {
+            const panel = paramPanel;
+            panel.innerHTML = '';
+            const group1 = createParamGroup('曲线1 标准差 σ₁', 'sigma1', 0.3, 2.5, 0.6);
+            const group2 = createParamGroup('曲线2 标准差 σ₂', 'sigma2', 0.3, 2.5, 1.0);
+            const group3 = createParamGroup('曲线3 标准差 σ₃', 'sigma3', 0.3, 2.5, 1.5);
+            panel.appendChild(group1);
+            panel.appendChild(group2);
+            panel.appendChild(group3);
+            const note = document.createElement('div');
+            note.className = 'info-note';
+            note.innerText = 'μ 固定为 0.0';
+            panel.appendChild(note);
+
+            sigma1Slider = document.getElementById('sigma1Slider');
+            sigma2Slider = document.getElementById('sigma2Slider');
+            sigma3Slider = document.getElementById('sigma3Slider');
+            sigma1Val = document.getElementById('sigma1Val');
+            sigma2Val = document.getElementById('sigma2Val');
+            sigma3Val = document.getElementById('sigma3Val');
+
+            // 绑定事件
+            sigma1Slider.addEventListener('input', () => { sigma1 = parseFloat(sigma1Slider.value); sigma1Val.innerText = sigma1.toFixed(2); draw(); });
+            sigma2Slider.addEventListener('input', () => { sigma2 = parseFloat(sigma2Slider.value); sigma2Val.innerText = sigma2.toFixed(2); draw(); });
+            sigma3Slider.addEventListener('input', () => { sigma3 = parseFloat(sigma3Slider.value); sigma3Val.innerText = sigma3.toFixed(2); draw(); });
+        }
+
+        function createParamGroup(labelText, idBase, min, max, defaultValue) {
+            const div = document.createElement('div');
+            div.className = 'param-group';
+            const label = document.createElement('label');
+            const spanLabel = document.createElement('span');
+            spanLabel.innerText = labelText;
+            const spanVal = document.createElement('span');
+            spanVal.className = 'param-value';
+            spanVal.id = idBase + 'Val';
+            spanVal.innerText = defaultValue.toFixed(2);
+            label.appendChild(spanLabel);
+            label.appendChild(spanVal);
+            const input = document.createElement('input');
+            input.type = 'range';
+            input.id = idBase + 'Slider';
+            input.min = min;
+            input.max = max;
+            input.step = 0.02;
+            input.value = defaultValue;
+            div.appendChild(label);
+            div.appendChild(input);
+            return div;
+        }
+
+        // 创建均值模式控件 (重置时调用)
+        function createMeanControls() {
+            const panel = paramPanel;
+            panel.innerHTML = '';
+            const group1 = createParamGroup('曲线1 均值 μ₁', 'mu1', -2.5, 2.5, mu1);
+            const group2 = createParamGroup('曲线2 均值 μ₂', 'mu2', -2.5, 2.5, mu2);
+            const group3 = createParamGroup('曲线3 均值 μ₃', 'mu3', -2.5, 2.5, mu3);
+            panel.appendChild(group1);
+            panel.appendChild(group2);
+            panel.appendChild(group3);
+            const note = document.createElement('div');
+            note.className = 'info-note';
+            note.innerText = 'σ 固定为 1.0';
+            panel.appendChild(note);
+
+            // 重新绑定滑块事件
+            const mu1S = document.getElementById('mu1Slider');
+            const mu2S = document.getElementById('mu2Slider');
+            const mu3S = document.getElementById('mu3Slider');
+            mu1S.addEventListener('input', () => { mu1 = parseFloat(mu1S.value); mu1Val.innerText = mu1.toFixed(2); draw(); });
+            mu2S.addEventListener('input', () => { mu2 = parseFloat(mu2S.value); mu2Val.innerText = mu2.toFixed(2); draw(); });
+            mu3S.addEventListener('input', () => { mu3 = parseFloat(mu3S.value); mu3Val.innerText = mu3.toFixed(2); draw(); });
+        }
+
+        // 重置为典型对比
+        function resetToTypical() {
+            if (mode === 'mean') {
+                mu1Slider.value = '-1.0'; mu2Slider.value = '0.0'; mu3Slider.value = '1.0';
+                mu1 = -1.0; mu2 = 0.0; mu3 = 1.0;
+                mu1Val.innerText = '-1.00'; mu2Val.innerText = '0.00'; mu3Val.innerText = '1.00';
+            } else {
+                if (sigma1Slider) {
+                    sigma1Slider.value = '0.6'; sigma2Slider.value = '1.0'; sigma3Slider.value = '1.5';
+                    sigma1 = 0.6; sigma2 = 1.0; sigma3 = 1.5;
+                    sigma1Val.innerText = '0.60'; sigma2Val.innerText = '1.00'; sigma3Val.innerText = '1.50';
+                }
+            }
+            draw();
+        }
+
+        // 切换模式
+        function setMode(newMode) {
+            mode = newMode;
+            if (mode === 'mean') {
+                modeMeanBtn.classList.add('active');
+                modeSigmaBtn.classList.remove('active');
+                createMeanControls();
+            } else {
+                modeMeanBtn.classList.remove('active');
+                modeSigmaBtn.classList.add('active');
+                createSigmaControls();
+            }
+            draw();
+        }
+
+        // 正态分布 PDF
+        function pdf(x, mu, sigma) {
+            const exponent = -((x - mu) ** 2) / (2 * sigma ** 2);
+            const coeff = 1 / (sigma * Math.sqrt(2 * Math.PI));
+            return coeff * Math.exp(exponent);
+        }
+
+        // 绘图范围动态确定 (覆盖所有曲线的有效区域)
+        function getXRange() {
+            let minMu = (mode === 'mean') ? Math.min(mu1, mu2, mu3) : commonMu;
+            let maxMu = (mode === 'mean') ? Math.max(mu1, mu2, mu3) : commonMu;
+            let maxSigma = (mode === 'mean') ? commonSigma : Math.max(sigma1, sigma2, sigma3);
+            let xMin = minMu - 4.5 * maxSigma;
+            let xMax = maxMu + 4.5 * maxSigma;
+            if (xMax - xMin < 1.2) { xMin = minMu - 1.5; xMax = maxMu + 1.5; }
+            return { xMin, xMax };
+        }
+
+        // 获取全局 y 轴最大值 (考虑所有曲线)
+        function getYMax(xMin, xMax) {
+            let maxVal = 0;
+            if (mode === 'mean') {
+                for (let x = xMin; x <= xMax; x += (xMax-xMin)/200) {
+                    maxVal = Math.max(maxVal, pdf(x, mu1, commonSigma), pdf(x, mu2, commonSigma), pdf(x, mu3, commonSigma));
+                }
+            } else {
+                for (let x = xMin; x <= xMax; x += (xMax-xMin)/200) {
+                    maxVal = Math.max(maxVal, pdf(x, commonMu, sigma1), pdf(x, commonMu, sigma2), pdf(x, commonMu, sigma3));
+                }
+            }
+            return maxVal * 1.08;
+        }
+
+        // 坐标映射
+        const margin = { top: 32, right: 32, bottom: 48, left: 52 };
+        const plotWidth = width - margin.left - margin.right;
+        const plotHeight = height - margin.top - margin.bottom;
+        function mapX(x, xMin, xMax) { return margin.left + ((x - xMin) / (xMax - xMin)) * plotWidth; }
+        function mapY(pdfVal, yMax) { return margin.top + plotHeight * (1 - pdfVal / yMax); }
+
+        // 绘制网格和坐标轴
+        function drawGridAndAxes(xMin, xMax, yMax) {
+            ctx.save();
+            ctx.strokeStyle = "#cbdae6";
+            ctx.lineWidth = 0.8;
+            // 纵向网格
+            const xTicks = [];
+            for (let x = xMin; x <= xMax + 1e-6; x += (xMax - xMin) / 8) xTicks.push(x);
+            xTicks.push(0);
+            xTicks.sort((a,b)=>a-b);
+            ctx.beginPath();
+            for (let x of xTicks) {
+                const sx = mapX(x, xMin, xMax);
+                ctx.moveTo(sx, margin.top);
+                ctx.lineTo(sx, height - margin.bottom);
+                ctx.stroke();
+                ctx.fillStyle = "#4f6f8f";
+                ctx.font = "10px monospace";
+                ctx.fillText(x.toFixed(1), sx - 12, height - margin.bottom + 14);
+            }
+            // 横向网格
+            const ySteps = 5;
+            for (let i = 0; i <= ySteps; i++) {
+                const val = (yMax / ySteps) * i;
+                const sy = mapY(val, yMax);
+                ctx.beginPath();
+                ctx.moveTo(margin.left, sy);
+                ctx.lineTo(width - margin.right, sy);
+                ctx.stroke();
+                ctx.fillStyle = "#66809a";
+                ctx.fillText(val.toFixed(3), margin.left - 38, sy + 3);
+            }
+            // 坐标轴
+            ctx.beginPath();
+            ctx.moveTo(margin.left, margin.top);
+            ctx.lineTo(margin.left, height - margin.bottom);
+            ctx.lineTo(width - margin.right, height - margin.bottom);
+            ctx.strokeStyle = "#2c6990";
+            ctx.lineWidth = 1.8;
+            ctx.stroke();
+            ctx.fillStyle = "#2c6990";
+            ctx.font = "bold 12px 'Segoe UI'";
+            ctx.fillText("x", width - margin.right + 5, height - margin.bottom + 5);
+            ctx.fillText("f(x)", margin.left - 20, margin.top - 6);
+            ctx.restore();
+        }
+
+        // 绘制单条曲线
+        function drawCurve(mu, sigma, color, xMin, xMax, yMax) {
+            ctx.beginPath();
+            let first = true;
+            const steps = 300;
+            for (let i = 0; i <= steps; i++) {
+                const x = xMin + (i / steps) * (xMax - xMin);
+                const y = pdf(x, mu, sigma);
+                const sx = mapX(x, xMin, xMax);
+                const sy = mapY(y, yMax);
+                if (first) { ctx.moveTo(sx, sy); first = false; }
+                else ctx.lineTo(sx, sy);
+            }
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 2.5;
+            ctx.stroke();
+        }
+
+        // 更新图例
+        function updateLegend() {
+            legendContainer.innerHTML = '';
+            if (mode === 'mean') {
+                addLegendItem(`μ = ${mu1.toFixed(2)}, σ = 1.0`, colors[0]);
+                addLegendItem(`μ = ${mu2.toFixed(2)}, σ = 1.0`, colors[1]);
+                addLegendItem(`μ = ${mu3.toFixed(2)}, σ = 1.0`, colors[2]);
+            } else {
+                addLegendItem(`μ = 0, σ = ${sigma1.toFixed(2)}`, colors[0]);
+                addLegendItem(`μ = 0, σ = ${sigma2.toFixed(2)}`, colors[1]);
+                addLegendItem(`μ = 0, σ = ${sigma3.toFixed(2)}`, colors[2]);
+            }
+        }
+        function addLegendItem(text, color) {
+            const span = document.createElement('span');
+            span.innerHTML = `<span class="legend-color" style="background:${color};"></span> ${text}`;
+            legendContainer.appendChild(span);
+        }
+
+        // 主绘图
+        function draw() {
+            const { xMin, xMax } = getXRange();
+            const yMax = getYMax(xMin, xMax);
+            ctx.clearRect(0, 0, width, height);
+            drawGridAndAxes(xMin, xMax, yMax);
+            if (mode === 'mean') {
+                drawCurve(mu1, commonSigma, colors[0], xMin, xMax, yMax);
+                drawCurve(mu2, commonSigma, colors[1], xMin, xMax, yMax);
+                drawCurve(mu3, commonSigma, colors[2], xMin, xMax, yMax);
+            } else {
+                drawCurve(commonMu, sigma1, colors[0], xMin, xMax, yMax);
+                drawCurve(commonMu, sigma2, colors[1], xMin, xMax, yMax);
+                drawCurve(commonMu, sigma3, colors[2], xMin, xMax, yMax);
+            }
+            updateLegend();
+        }
+
+        // 事件绑定
+        modeMeanBtn.addEventListener('click', () => setMode('mean'));
+        modeSigmaBtn.addEventListener('click', () => setMode('sigma'));
+        resetBtn.addEventListener('click', resetToTypical);
+
+        // 初始化
+        setMode('mean');
+    })();
+</script>
+</body>
+</html>
